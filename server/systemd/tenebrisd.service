@@ -1,0 +1,16 @@
+[Unit]
+Description=Tenebris Stealth Auth Gate Daemon (TOTP Knock + AEAD SPA)
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 /opt/tenebris/tenebrisd.py --config /etc/tenebris/tenebris.toml
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

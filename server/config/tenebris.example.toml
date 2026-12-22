@@ -1,0 +1,46 @@
+[server]
+# Public WAN interface to sniff (leave "auto" to auto-detect default route interface)
+listen_interface = "auto"
+spa_port = 61201
+slot_seconds = 30
+auth_window_seconds = 15
+knock_steps = 4
+vault_dir = "/etc/tenebris"
+replay_db = "/var/lib/tenebris/replay.db"
+
+[firewall]
+# Supported backends: "nftables", "iptables", "dry_run"
+backend = "nftables"
+table_family = "inet"
+table_name = "tenebris"
+
+[services.ssh]
+set_name = "allowed_ssh"
+proto = "tcp"
+port = 22
+ttl_seconds = 60
+dynamic_port = false
+
+[services.wg]
+set_name = "allowed_wg"
+proto = "udp"
+port = 51820
+ttl_seconds = 86400
+dynamic_port = false
+
+[services.admin]
+set_name = "allowed_admin"
+proto = "tcp"
+port = 8443
+ttl_seconds = 3600
+# Optional Noctra-style dynamic port binding (src_ip . dyn_port + nftables redirect)
+dynamic_port = true
+
+# Optional X25519 forward-secret key ratchet HTTP/HTTPS endpoint (disabled by default)
+[ratchet]
+enabled = false
+listen_host = "127.0.0.1"
+listen_port = 61202
+tls_cert = ""
+tls_key = ""
+auth_window_seconds = 60

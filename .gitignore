@@ -1,0 +1,19 @@
+# Secrets, keys, and runtime state (NEVER commit)
+*.key
+*.db
+*.db-wal
+*.db-shm
+profile.json
+tenebris.toml
+!tenebris.example.toml
+
+# Python / OS metadata
+__pycache__/
+*.pyc
+*.pyo
+*.class
+bin/
+obj/
+desktop.ini
+Thumbs.db
+.DS_Store

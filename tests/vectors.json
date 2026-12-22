@@ -1,0 +1,17 @@
+{
+  "description": "Cross-language reference test vectors for Tenebris v1.0",
+  "knock_secret_b64": "EBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8=",
+  "device_secret_b64": "MDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk8=",
+  "slot": 58800000,
+  "service": "admin",
+  "expected_knock_key_b64": "uVdmbKq2VxYhx2+nPYd3TGUJpdZ/aHtdvm+flxcwJyU=",
+  "expected_spa_key_b64": "/K234Se5g6/L1JcvrD/wk55LeBJ14CkKtc+7yOG+raQ=",
+  "expected_dyn_key_b64": "liw02zVjzfiOySrCSg2L3vNvXjKm6wGOUBkLeT0nza4=",
+  "expected_knock_ports": [
+    26352,
+    57598,
+    50350,
+    33755
+  ],
+  "expected_dynamic_port": 52624
+}

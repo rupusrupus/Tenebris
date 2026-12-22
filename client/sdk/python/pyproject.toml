@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tenebris-auth"
+version = "1.0.0"
+description = "Embeddable client module for Tenebris 2-stage stealth auth gate (TOTP Knock + AES-256-GCM SPA)"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=41.0"]
+
+[tool.setuptools.packages.find]
+include = ["tenebris*"]

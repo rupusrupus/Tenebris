@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+tenebris - CLI management tool for Tenebris Stealth Auth Gate.
+"""
+
+import argparse
+import json
+import os
+import sys
+import tomllib
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+if os.path.isdir("/opt/tenebris") and "/opt/tenebris" not in sys.path:
+    sys.path.insert(0, "/opt/tenebris")
+if APP_DIR not in sys.path:
+    sys.path.insert(0, APP_DIR)
+
+from tenebris_crypto import compute_knock_sequence, derive_knock_key  # noqa: E402
+from tenebris_vault import DeviceVault  # noqa: E402
+
+
+def _load_cfg(path: str) -> dict:
+    if not os.path.exists(path):
+        return {}
+    with open(path, "rb") as f:
+        return tomllib.load(f)
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="tenebris", description="Tenebris Stealth Auth Gate CLI")
+    parser.add_argument("--config", default="/etc/tenebris/tenebris.toml")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("init", help="Initialize vault keys and SQLite DB")
+    sub.add_parser("status", help="Show vault and config summary")
+    sub.add_parser("knock-test", help="Print current TOTP knock port sequence")
+
+    p_dev = sub.add_parser("device", help="Manage client devices")
+    dev_sub = p_dev.add_subparsers(dest="dev_cmd", required=True)
+
+    p_add = dev_sub.add_parser("add", help="Enroll a device and emit profile JSON")
+    p_add.add_argument("client_id")
+    p_add.add_argument("--label", default="")
+    p_add.add_argument("--server-host", default="203.0.113.10")
+    p_add.add_argument("--out", default="")
+
+    dev_sub.add_parser("list", help="List enrolled devices")
+
+    p_rot = dev_sub.add_parser("rotate", help="Rotate device secret")
+    p_rot.add_argument("client_id")
+
+    p_rev = dev_sub.add_parser("revoke", help="Revoke device immediately")
+    p_rev.add_argument("client_id")
+
+    p_rat = dev_sub.add_parser("ratchet", help="Perform X25519 key ratchet for a device")
+    p_rat.add_argument("client_id")
+    p_rat.add_argument("client_pub_b64")
+    p_rat.add_argument("--ts", type=int, required=True)
+    p_rat.add_argument("--proof", required=True)
+
+    args = parser.parse_args()
+    cfg = _load_cfg(args.config)
+    srv = cfg.get("server", {})
+    vault = DeviceVault(str(srv.get("vault_dir", "/etc/tenebris")))
+
+    if args.cmd == "init":
+        khex, created = vault.init_vault()
+        print(json.dumps({"ok": True, "vault_dir": vault.vault_dir, "knock_key_created": created}, indent=2))
+        return 0
+
+    if args.cmd == "status":
+        devs = vault.list_devices()
+        active = sum(1 for d in devs if d["status"] == "active")
+        print(json.dumps({"vault_dir": vault.vault_dir, "devices_total": len(devs), "devices_active": active, "services": list(cfg.get("services", {}).keys())}, indent=2))
+        return 0
+
+    if args.cmd == "knock-test":
+        import time
+        slot_sec = int(srv.get("slot_seconds", 30))
+        slot = int(time.time() // slot_sec)
+        kkey = derive_knock_key(bytes.fromhex(vault.get_knock_secret_hex()))
+        print(json.dumps({"slot": slot, "ports": compute_knock_sequence(kkey, slot)}, indent=2))
+        return 0
+
+    if args.cmd == "device":
+        if args.dev_cmd == "add":
+            prof = vault.export_profile(
+                args.client_id,
+                server_host=args.server_host,
+                spa_port=int(srv.get("spa_port", 61201)),
+                label=args.label,
+            )
+            if args.out:
+                with open(args.out, "w", encoding="utf-8") as f:
+                    json.dump(prof, f, indent=2)
+                    f.write("\n")
+            print(json.dumps(prof, indent=2))
+            return 0
+        if args.dev_cmd == "list":
+            print(json.dumps(vault.list_devices(), indent=2))
+            return 0
+        if args.dev_cmd == "rotate":
+            sec = vault.rotate_device(args.client_id)
+            print(json.dumps({"ok": bool(sec), "client_id": args.client_id, "device_secret": sec}, indent=2))
+            return 0 if sec else 1
+        if args.dev_cmd == "revoke":
+            ok = vault.revoke_device(args.client_id)
+            print(json.dumps({"ok": ok, "client_id": args.client_id}, indent=2))
+            return 0 if ok else 1
+        if args.dev_cmd == "ratchet":
+            res = vault.ratchet_device_ecdh(args.client_id, args.client_pub_b64, args.ts, args.proof)
+            print(json.dumps(res, indent=2))
+            return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
