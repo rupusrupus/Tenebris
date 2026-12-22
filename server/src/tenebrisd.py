@@ -17,7 +17,10 @@ import ssl
 import struct
 import threading
 import time
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 compatibility
+    import tomli as tomllib
 
 from tenebris_crypto import (
     DEFAULT_AUTH_WINDOW_SECONDS,

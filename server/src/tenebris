@@ -8,7 +8,10 @@ import argparse
 import json
 import os
 import sys
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 compatibility
+    import tomli as tomllib
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 if os.path.isdir("/opt/tenebris") and "/opt/tenebris" not in sys.path:

@@ -24,7 +24,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: python -m pip install --upgrade pip cryptography
+        run: python -m pip install --upgrade pip cryptography "tomli; python_version < '3.11'"
 
       - name: Run unit tests
         run: python -B -m unittest discover -s tests -v
